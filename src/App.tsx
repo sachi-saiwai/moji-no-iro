@@ -145,11 +145,10 @@ function Participant() {
   return <main className="site">
     <Wordmark />
     <div className="workspace participant">
-      {nickname === '' ? <section className="welcome" aria-labelledby="welcome-title">
-        <div className="welcome-art" aria-hidden="true"><div className="spectrum" /><span className="orb orb-one" /><span className="orb orb-two" /></div>
-        <h2 id="welcome-title">文字に、色をつけよう。</h2>
+      {nickname === '' ? <section className="welcome" aria-labelledby="nickname-label">
+        <div className="welcome-art" aria-hidden="true"><div className="spectrum" /></div>
         <form onSubmit={register}>
-          <label htmlFor="nickname">ニックネーム</label>
+          <label id="nickname-label" htmlFor="nickname">ニックネーム</label>
           <input id="nickname" value={draft} onChange={event => setDraft(event.target.value)} placeholder="ニックネームを入力" required maxLength={48} aria-describedby="nickname-help" />
           <p id="nickname-help">ニックネームはランキングに表示されます。</p>
           <button className="primary" disabled={!draft.trim() || busy}>{busy ? '保存中…' : 'はじめる'} <span aria-hidden="true">→</span></button>
