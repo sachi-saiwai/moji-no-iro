@@ -52,8 +52,31 @@ function Ranking() {
   </section>
 }
 
+const guideKey = 'kanji-color:first-guide-pending'
+
+function ColorGuide({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const card = dialog.current
+    if (card && !card.open) card.showModal()
+  }, [])
+
+  return <dialog className="color-guide" ref={dialog} aria-labelledby="color-guide-title" onClose={onClose}>
+    <h2 id="color-guide-title">色の選び方</h2>
+    <ol>
+      <li>表示された文字を見て、思い浮かんだ色をカラーホイールから探します。</li>
+      <li>円の中で指を動かすと、文字の色が変わります。好きな色になったら、<strong>円の中で指を離すと確定</strong>します。色を直接タップしても確定できます。</li>
+    </ol>
+    <form method="dialog">
+      <button className="primary">色を選ぶ</button>
+    </form>
+  </dialog>
+}
+
 function Participant() {
   const [nickname, setNickname] = useState<string | null>(null)
+  const [showGuide, setShowGuide] = useState(() => localStorage.getItem(guideKey) === '1')
   const [draft, setDraft] = useState('')
   const [kind, setKind] = useState<Kind>('kanji')
   const [page, setPage] = useState<'color' | 'ranking'>('color')
@@ -88,7 +111,10 @@ function Participant() {
     setBusy(true)
     setNotice('')
     try {
-      setNickname(await api.register(draft.trim()))
+      const name = await api.register(draft.trim())
+      localStorage.setItem(guideKey, '1')
+      setShowGuide(true)
+      setNickname(name)
     } catch {
       setNotice('名前を保存できませんでした。もう一度お試しください。')
     } finally {
@@ -164,6 +190,10 @@ function Participant() {
               <button aria-pressed={kind === 'kanji'} disabled={busy || Boolean(retry)} onClick={() => changeKind('kanji')}>漢字</button>
             </div>
             {round?.character ? <section className="picker" aria-label="色選び">
+              {showGuide && <ColorGuide onClose={() => {
+                localStorage.removeItem(guideKey)
+                setShowGuide(false)
+              }} />}
               <div className="character-card">
                 <span className="character" key={kind} style={{ color: candidate?.hex }}>{round.character.text}</span>
               </div>
