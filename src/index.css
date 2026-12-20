@@ -1,0 +1,61 @@
+@font-face {
+  font-family: 'Kozuka Gothic Pr6N Local';
+  src: local('KozGoPr6N-ExtraLight'), local('Kozuka Gothic Pr6N EL'), local('小塚ゴシック Pr6N EL');
+  font-style: normal;
+  font-weight: 200;
+}
+
+@font-face {
+  font-family: 'Kozuka Gothic Pr6N Local';
+  src: local('KozGoPr6N-Regular'), local('Kozuka Gothic Pr6N R'), local('小塚ゴシック Pr6N R');
+  font-style: normal;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: 'Kozuka Gothic Pr6N Local';
+  src: local('KozGoPr6N-Medium'), local('Kozuka Gothic Pr6N M'), local('小塚ゴシック Pr6N M');
+  font-style: normal;
+  font-weight: 500;
+}
+
+@font-face {
+  font-family: 'Kozuka Gothic Pr6N Local';
+  src: local('KozGoPr6N-Bold'), local('Kozuka Gothic Pr6N B'), local('小塚ゴシック Pr6N B');
+  font-style: normal;
+  font-weight: 700;
+}
+
+@font-face {
+  font-family: 'Kozuka Gothic Pr6N Local';
+  src: local('KozGoPr6N-Heavy'), local('Kozuka Gothic Pr6N H'), local('小塚ゴシック Pr6N H');
+  font-style: normal;
+  font-weight: 900;
+}
+
+:root {
+  font-family: kozuka-gothic-pr6n, 'Kozuka Gothic Pr6N Local', 'Kozuka Gothic Pr6N', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
+  color: #1b1b27;
+  background: #f3f7ff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --blue: #0000ff;
+  --muted: #5e5d70;
+}
+
+* { box-sizing: border-box; }
+body {
+  min-width: 280px;
+  min-height: 100svh;
+  margin: 0;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:disabled { cursor: default; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+h1, h2, p { margin-block: 0; }
+a { color: var(--blue); }

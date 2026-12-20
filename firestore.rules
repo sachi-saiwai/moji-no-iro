@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function participant() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function administrator() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && get(/databases/$(database)/documents/settings/admin).data.uid == request.auth.uid;
+    }
+
+    function profilePath(uid) {
+      return /databases/$(database)/documents/participants/$(uid);
+    }
+
+    function scorePath(scoreId) {
+      return /databases/$(database)/documents/ranking/$(scoreId);
+    }
+
+    function colorPath(id) {
+      return /databases/$(database)/documents/colors/$(id);
+    }
+
+    function statusPath(id) {
+      return /databases/$(database)/documents/confirmed/$(id);
+    }
+
+    function receiptPath(uid, id) {
+      return /databases/$(database)/documents/participants/$(uid)/receipts/$(id);
+    }
+
+    function validName(name) {
+      return name is string && name.size() <= 48
+        && name.matches('(?s)^[^\\s\\p{Z}\\x{FEFF}](.*[^\\s\\p{Z}\\x{FEFF}])?$');
+    }
+
+    function validKey(key) {
+      return key is string && key.matches('^[a-f0-9-]{36}$');
+    }
+
+    function validCharacter(id, kind) {
+      return (kind == 'kanji' || kind == 'hiragana')
+        && id in get(/databases/$(database)/documents/master/$(kind)).data.ids;
+    }
+
+    function validColor(hex) {
+      return hex is string && hex.matches('^#(FF[0-9A-F]{4}|[0-9A-F]{2}FF[0-9A-F]{2}|[0-9A-F]{4}FF)$');
+    }
+
+    function newColor(uid, id) {
+      return id is string && id.matches('^u[0-9a-f]{4,5}$')
+        && !exists(statusPath(id))
+        && !exists(colorPath(id))
+        && getAfter(statusPath(id)).data.kind == getAfter(colorPath(id)).data.kind
+        && getAfter(colorPath(id)).data.uid == uid;
+    }
+
+    function scoreIncremented(scoreId) {
+      return getAfter(scorePath(scoreId)).data.count == get(scorePath(scoreId)).data.count + 1;
+    }
+
+    match /participants/{uid} {
+      allow get: if participant() && uid == request.auth.uid;
+      allow create: if participant() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['nickname', 'scoreId', 'lastCharacter'])
+        && validName(request.resource.data.nickname)
+        && validKey(request.resource.data.scoreId)
+        && request.resource.data.lastCharacter == null
+        && !exists(scorePath(request.resource.data.scoreId))
+        && getAfter(scorePath(request.resource.data.scoreId)).data.nickname == request.resource.data.nickname
+        && getAfter(scorePath(request.resource.data.scoreId)).data.count == 0;
+      allow update: if participant() && uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastCharacter'])
+        && newColor(uid, request.resource.data.lastCharacter)
+        && scoreIncremented(resource.data.scoreId);
+
+      match /receipts/{id} {
+        allow get: if participant() && uid == request.auth.uid;
+        allow create: if participant() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['operation'])
+          && validKey(request.resource.data.operation)
+          && newColor(uid, id);
+      }
+    }
+
+    match /ranking/{scoreId} {
+      allow read: if true;
+      allow create: if participant()
+        && !exists(profilePath(request.auth.uid))
+        && getAfter(profilePath(request.auth.uid)).data.scoreId == scoreId
+        && request.resource.data.keys().hasOnly(['nickname', 'count'])
+        && request.resource.data.nickname == getAfter(profilePath(request.auth.uid)).data.nickname
+        && request.resource.data.count == 0;
+      allow update: if participant()
+        && get(profilePath(request.auth.uid)).data.scoreId == scoreId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1
+        && newColor(request.auth.uid, getAfter(profilePath(request.auth.uid)).data.lastCharacter);
+    }
+
+    match /confirmed/{id} {
+      allow read: if participant();
+      allow create: if participant()
+        && !exists(colorPath(id))
+        && request.resource.data.keys().hasOnly(['kind'])
+        && request.resource.data.kind == getAfter(colorPath(id)).data.kind
+        && getAfter(colorPath(id)).data.uid == request.auth.uid;
+    }
+
+    match /colors/{id} {
+      allow read: if administrator();
+      allow create: if participant()
+        && request.resource.data.keys().hasOnly(['kind', 'hex', 'uid', 'confirmedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.confirmedAt == request.time
+        && validColor(request.resource.data.hex)
+        && validCharacter(id, request.resource.data.kind)
+        && newColor(request.auth.uid, id)
+        && getAfter(profilePath(request.auth.uid)).data.lastCharacter == id
+        && validKey(getAfter(receiptPath(request.auth.uid, id)).data.operation)
+        && scoreIncremented(get(profilePath(request.auth.uid)).data.scoreId);
+    }
+  }
+}

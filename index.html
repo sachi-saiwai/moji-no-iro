@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fbfbfc" />
+    <title>文字の色を知りたいっ！</title>
+    <script>
+      (function (document) {
+        const config = { kitId: 'wth6oop', scriptTimeout: 3000, async: true };
+        const root = document.documentElement;
+        root.classList.add('wf-loading');
+
+        const timeout = setTimeout(markInactive, config.scriptTimeout);
+        function markInactive() {
+          root.classList.remove('wf-loading');
+          root.classList.add('wf-inactive');
+        }
+
+        const script = document.createElement('script');
+        script.src = 'https://use.typekit.net/' + config.kitId + '.js';
+        script.async = true;
+        script.onload = function () {
+          clearTimeout(timeout);
+          try {
+            window.Typekit.load(config);
+          } catch {
+            markInactive();
+          }
+        };
+        script.onerror = function () {
+          clearTimeout(timeout);
+          markInactive();
+        };
+        document.head.appendChild(script);
+      })(document);
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
