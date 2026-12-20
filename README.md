@@ -19,11 +19,11 @@ Firebase 設定を読み込まない状態では、ニックネーム・確定�
 
 1. GitHub にはコード、`package-lock.json`、`joyo-kanji.json`、ロゴ、`firestore.rules`、`vercel.json`、空のひな形 `.env.example` を含めます。値入りの `.env.firebase.local` などの環境設定ファイルは Git の除外対象です。
 2. Vercel にリポジトリを取り込みます。ビルド設定と、管理画面 `/admin` への直接アクセスに必要なルールは `vercel.json` にあります。
-3. Vercel の **Settings → Environment Variables** の **Production** に、`.env.firebase.local` と同じ `VITE_FIREBASE_API_KEY`、`VITE_FIREBASE_AUTH_DOMAIN`、`VITE_FIREBASE_PROJECT_ID`、`VITE_FIREBASE_APP_ID` の4項目を追加し、再デプロイします。これらは Firebase のウェブアプリ用設定です。管理者UIDは Firestore の `settings/admin` に置き、サービスアカウントの鍵やログイン用トークンはフロントエンド環境変数に入れません。
+3. Vercel の本番ビルドは、環境変数がなければ `firebase-web-config.json` にある `moji-no-iro` の公開 Web SDK 設定を使います。別プロジェクトに接続する場合は、Vercel の **Settings → Environment Variables** に `VITE_FIREBASE_API_KEY`、`VITE_FIREBASE_AUTH_DOMAIN`、`VITE_FIREBASE_PROJECT_ID`、`VITE_FIREBASE_APP_ID` をセットで登録します。管理者UIDは Firestore の `settings/admin` に置き、サービスアカウントの鍵やログイン用トークンはフロントエンド環境変数に入れません。
 4. Firebase Authentication の **設定 → 承認済みドメイン** に、実際の Vercel ホスト名を追加します。`VITE_FIREBASE_AUTH_DOMAIN` には既存の Firebase 設定値を使用します。
 5. Vercel のURLを開き、初回登録・色の確定・ランキングと、`/admin` の Google ログインを別ブラウザで確認します。同じ Firebase プロジェクトを使うため、色とランキングは Firebase Hosting と共有されます。参加者の匿名ログインはドメインごとに保持されます。
 
-Vercel のプレビューも共有データベースへつなぐと、本番と同じ色・得点が更新されます。プレビューで投稿検証する場合はテスト用の Firebase プロジェクトを使ってください。Firestore のルールは Firebase 側で管理し、Vercel のデプロイとは別に反映します。
+Vercel のプレビュービルドは環境変数がなければブラウザ内保存を使います。Firestore と接続したプレビューが必要な場合は、Vercel の Preview 環境変数にテスト用 Firebase プロジェクトの設定を登録します。Firestore のルールは Firebase 側で管理し、Vercel のデプロイとは別に反映します。
 
 ## Firebase を運用する
 

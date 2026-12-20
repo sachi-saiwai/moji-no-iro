@@ -11,18 +11,17 @@ import type { ColorRow, Entry, Kind, Round } from './data'
 type Result = 'saved' | 'taken'
 type Profile = { nickname: string; scoreId: string; lastCharacter: string | null }
 
-const env = import.meta.env
-const emulator = env.MODE === 'emulator'
-export const online = emulator || Boolean(env.VITE_FIREBASE_PROJECT_ID)
+const emulator = import.meta.env.MODE === 'emulator'
 const config = emulator ? {
   apiKey: 'demo-key',
   projectId: 'demo-kanji-color',
 } : {
-  apiKey: env.VITE_FIREBASE_API_KEY,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  appId: env.VITE_FIREBASE_APP_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
+export const online = Boolean(config.projectId)
 
 function initializeServices(admin: boolean) {
   const app = initializeApp(config, admin ? 'admin' : 'participant')
