@@ -6,7 +6,7 @@ import type { Entry, Kind, Round } from './data'
 import { Wheel } from './Wheel'
 import type { Pick } from './Wheel'
 import Admin from './Admin'
-import defaultLogo from '../文字の色を知りたいロゴ.png'
+import defaultLogo from './assets/wordmark.png'
 import './App.css'
 
 function Wordmark() {

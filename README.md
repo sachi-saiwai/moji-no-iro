@@ -9,7 +9,7 @@ npm run dev
 
 Firebase 設定を読み込まない状態では、ニックネーム・確定色・ランキングは同じブラウザに保存されます。設定済みの Firebase に接続する場合は `npm run dev -- --mode firebase` を使います。
 
-正式な Illustrator 書き出しの SVG は `src/assets/logo.svg` に配置すると表示されます。初期状態では作業フォルダにある PNG ロゴを使っています。
+正式な Illustrator 書き出しの SVG は `src/assets/logo.svg` に配置すると表示されます。初期状態では `src/assets/wordmark.png` のロゴを使っています。
 
 ## 小塚ゴシック Pr6N
 
