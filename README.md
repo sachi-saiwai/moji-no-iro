@@ -1,0 +1,50 @@
+# 文字の色を知りたいっ！
+
+## 手元で確認する
+
+```sh
+npm install
+npm run dev
+```
+
+Firebase 設定を読み込まない状態では、ニックネーム・確定色・ランキングは同じブラウザに保存されます。設定済みの Firebase に接続する場合は `npm run dev -- --mode firebase` を使います。
+
+正式な Illustrator 書き出しの SVG は `src/assets/logo.svg` に配置すると表示されます。初期状態では作業フォルダにある PNG ロゴを使っています。
+
+## 小塚ゴシック Pr6N
+
+サイト全体で小塚ゴシック Pr6N を指定しています。`index.html` に Adobe Fonts の Web プロジェクト `wth6oop` の埋め込みコードを組み込んでいます。
+
+## GitHub と Vercel で公開する
+
+1. GitHub にはコード、`package-lock.json`、`joyo-kanji.json`、ロゴ、`firestore.rules`、`vercel.json`、空のひな形 `.env.example` を含めます。値入りの `.env.firebase.local` などの環境設定ファイルは Git の除外対象です。
+2. Vercel にリポジトリを取り込みます。ビルド設定と、管理画面 `/admin` への直接アクセスに必要なルールは `vercel.json` にあります。
+3. Vercel の **Settings → Environment Variables** の **Production** に、`.env.firebase.local` と同じ `VITE_FIREBASE_API_KEY`、`VITE_FIREBASE_AUTH_DOMAIN`、`VITE_FIREBASE_PROJECT_ID`、`VITE_FIREBASE_APP_ID` の4項目を追加し、再デプロイします。これらは Firebase のウェブアプリ用設定です。管理者UIDは Firestore の `settings/admin` に置き、サービスアカウントの鍵やログイン用トークンはフロントエンド環境変数に入れません。
+4. Firebase Authentication の **設定 → 承認済みドメイン** に、実際の Vercel ホスト名を追加します。`VITE_FIREBASE_AUTH_DOMAIN` には既存の Firebase 設定値を使用します。
+5. Vercel のURLを開き、初回登録・色の確定・ランキングと、`/admin` の Google ログインを別ブラウザで確認します。同じ Firebase プロジェクトを使うため、色とランキングは Firebase Hosting と共有されます。参加者の匿名ログインはドメインごとに保持されます。
+
+Vercel のプレビューも共有データベースへつなぐと、本番と同じ色・得点が更新されます。プレビューで投稿検証する場合はテスト用の Firebase プロジェクトを使ってください。Firestore のルールは Firebase 側で管理し、Vercel のデプロイとは別に反映します。
+
+## Firebase を運用する
+
+1. Firebase のウェブアプリ設定を `.env.example` に沿って `.env.firebase.local` に入れます。Firestore のデフォルトデータベースと Authentication の「匿名」「Google」を有効にします。公開ホストと、ローカル確認に使う場合は `localhost` を承認済みドメインに追加します。
+2. 管理者が `/admin` で一度 Google ログインします。制作者本人の Authentication UID を確認し、Firestore の `settings/admin` に `uid` フィールドとして登録します。GoogleログインとこのUIDの一致の両方が一覧取得に必要です。
+3. `scripts/seed-firestore.mjs` の `seedWrites` を使うか、権限を持つ運用者が同等の内容で `master/kanji` と `master/hiragana` に文字IDの配列 `ids` を投入します。文字IDは Unicode コードポイントの前に `u` を付けた小文字16進数です。この再投入は `colors` や `ranking` を変更しません。
+4. 対象プロジェクトを指定してデプロイします。Hosting ビルドは `.env.firebase.local` を利用します。
+
+```sh
+firebase deploy --project moji-no-iro --only firestore:rules,hosting
+```
+
+ブラウザのトランザクションは確定記録・出題用の状態・参加者の得点・再送用の受付記録をまとめて保存します。Security Rules が文字マスター、HSV の明度100%に相当する色、最初の確定、加点条件を検証します。公開ランキングに保存する項目はニックネームと件数です。確定色の読み取りは登録済みの管理者に限ります。
+
+## エミュレーターで検証する
+
+```sh
+firebase emulators:start --only auth,firestore --project demo-kanji-color
+```
+
+別のターミナルで `node scripts/check-firestore.mjs` を実行します。検証専用のエミュレーターDBを初期化し、同時投稿、再送、漢字とひらがなの加点、読み取り権限を確認します。画面も操作する場合は `npm run dev -- --mode emulator` を使います。
+
+[Firestore Security Rules](https://firebase.google.com/docs/firestore/security/rules-conditions) · [Firestoreのトランザクション](https://firebase.google.com/docs/firestore/manage-data/transactions)
+# moji-no-iro
