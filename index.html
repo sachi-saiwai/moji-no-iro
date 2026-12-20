@@ -5,33 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#fbfbfc" />
     <title>文字の色を知りたいっ！</title>
+    <link rel="preconnect" href="https://use.typekit.net" crossorigin />
     <script>
       (function (document) {
-        const config = { kitId: 'wth6oop', scriptTimeout: 3000, async: true };
+        const kitId = 'wth6oop';
+        const scriptTimeout = 2200;
         const root = document.documentElement;
-        root.classList.add('wf-loading');
+        root.classList.add('font-preparing');
 
-        const timeout = setTimeout(markInactive, config.scriptTimeout);
-        function markInactive() {
-          root.classList.remove('wf-loading');
-          root.classList.add('wf-inactive');
+        const timeout = setTimeout(() => finish(false), scriptTimeout);
+        function finish(loaded) {
+          if (!root.classList.contains('font-preparing')) return;
+          clearTimeout(timeout);
+          root.classList.remove('font-preparing');
+          if (!loaded) root.classList.add('font-fallback');
         }
 
         const script = document.createElement('script');
-        script.src = 'https://use.typekit.net/' + config.kitId + '.js';
+        script.src = 'https://use.typekit.net/' + kitId + '.js';
         script.async = true;
         script.onload = function () {
-          clearTimeout(timeout);
+          if (!root.classList.contains('font-preparing')) return;
           try {
-            window.Typekit.load(config);
+            window.Typekit.load({
+              kitId,
+              scriptTimeout,
+              async: true,
+              active: () => finish(true),
+              inactive: () => finish(false),
+            });
           } catch {
-            markInactive();
+            finish(false);
           }
         };
-        script.onerror = function () {
-          clearTimeout(timeout);
-          markInactive();
-        };
+        script.onerror = () => finish(false);
         document.head.appendChild(script);
       })(document);
     </script>

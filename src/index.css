@@ -34,15 +34,20 @@
 }
 
 :root {
-  font-family: kozuka-gothic-pr6n, 'Kozuka Gothic Pr6N Local', 'Kozuka Gothic Pr6N', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
+  --fallback-fonts: 'Kozuka Gothic Pr6N Local', 'Kozuka Gothic Pr6N', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
+  font-family: kozuka-gothic-pr6n, var(--fallback-fonts);
   color: #1b1b27;
   background: #f3f7ff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
   --blue: #0000ff;
   --muted: #5e5d70;
 }
+
+:root.font-fallback { font-family: var(--fallback-fonts); }
+.font-preparing :is(.workspace, .site-meta, .admin-site > .back) { visibility: hidden; }
 
 * { box-sizing: border-box; }
 body {
