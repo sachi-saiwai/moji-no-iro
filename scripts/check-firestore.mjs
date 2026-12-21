@@ -27,11 +27,12 @@ function register(db, uid, nickname) {
 
 const cleared = await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-kanji-color/databases/(default)/documents', { method: 'DELETE' })
 assert(cleared.ok)
+const { progressWrites } = await import('./progress-backfill.mjs')
 const { seedWrites } = await import('./seed-firestore.mjs')
 const seeded = await fetch('http://127.0.0.1:8080/v1/projects/demo-kanji-color/databases/(default)/documents:commit', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
-  body: JSON.stringify({ writes: seedWrites(projectId, 'test-admin') }),
+  body: JSON.stringify({ writes: [...seedWrites(projectId, 'test-admin'), ...progressWrites(projectId, [], false)] }),
 })
 assert(seeded.ok)
 const denied = { code: 'permission-denied' }
@@ -62,6 +63,9 @@ try {
   assert.equal((await getDocFromServer(score)).get('count'), 2)
   assert.equal(await commitColor(db, uid, 'kanji', 'u20b9f', '#FFFFFF', crypto.randomUUID()), 'saved')
 
+  const progress = await getDocFromServer(doc(alice, 'progress', 'kanji-2'))
+  assert.equal(progress.get('confirmed.u9752'), true)
+  await assert.rejects(updateDoc(doc(alice, 'progress', 'kanji-2'), { 'confirmed.u9752': false }), denied)
   const record = doc(admin, 'colors', 'u9752')
   assert.equal((await getDocFromServer(record)).get('hex'), hex)
   for (const unauthorized of [alice, otherGoogle, visitor]) {

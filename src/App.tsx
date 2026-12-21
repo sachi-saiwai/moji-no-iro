@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, online } from './api'
+import type { RankingCursor, RankingRow } from './api'
 import { master, source } from './data'
-import type { Entry, Kind, Round } from './data'
+import type { Kind, Round } from './data'
 import { Wheel } from './Wheel'
 import type { Pick } from './Wheel'
 import Admin from './Admin'
@@ -26,16 +27,39 @@ function Credits() {
 }
 
 function Ranking() {
-  const [rows, setRows] = useState<Entry[] | null>(null)
+  const [rows, setRows] = useState<RankingRow[] | null>(null)
+  const [cursor, setCursor] = useState<RankingCursor | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [moreError, setMoreError] = useState(false)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let current = true
-    api.ranking().then(entries => {
-      if (current) setRows(entries)
+    api.ranking().then(result => {
+      if (current) {
+        setRows(result.rows)
+        setCursor(result.cursor)
+      }
     }).catch(() => { if (current) setError(true) })
     return () => { current = false }
   }, [attempt])
+  async function loadMore() {
+    if (!cursor || loadingMore) return
+    setLoadingMore(true)
+    setMoreError(false)
+    try {
+      const result = await api.ranking(cursor)
+      setRows(previous => {
+        const known = new Set(previous?.map(row => row.id))
+        return [...(previous ?? []), ...result.rows.filter(row => !known.has(row.id))]
+      })
+      setCursor(result.cursor)
+    } catch {
+      setMoreError(true)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
   const ranks = new Map<number, number>()
   rows?.forEach((row, index) => {
     if (!ranks.has(row.count)) ranks.set(row.count, index + 1)
@@ -45,10 +69,13 @@ function Ranking() {
     {error ? <button className="glass retry" onClick={() => { setError(false); setAttempt(attempt + 1) }}>ランキングを再読み込み</button>
       : rows === null ? <p role="status">読み込み中…</p>
         : rows.length ? <table><thead><tr><th>順位</th><th>ニックネーム</th><th>文字数</th></tr></thead><tbody>
-          {rows.map((row, index) => (
-            <tr key={index}><td>{ranks.get(row.count)}</td><td>{row.nickname}</td><td>{row.count} 字</td></tr>
+          {rows.map(row => (
+            <tr key={row.id}><td>{ranks.get(row.count)}</td><td>{row.nickname}</td><td>{row.count} 字</td></tr>
           ))}
         </tbody></table> : <p>まだ参加者はいません。</p>}
+    {cursor && <button className="glass retry ranking-more" disabled={loadingMore} onClick={loadMore}>
+      {loadingMore ? '読み込み中…' : moreError ? 'もう一度読み込む' : 'もっと見る'}
+    </button>}
   </section>
 }
 

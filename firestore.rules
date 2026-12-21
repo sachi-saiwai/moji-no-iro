@@ -27,6 +27,25 @@ service cloud.firestore {
       return /databases/$(database)/documents/confirmed/$(id);
     }
 
+    function progressPath(shard) {
+      return /databases/$(database)/documents/progress/$(shard);
+    }
+
+    function progressShard(shard, kind, id) {
+      return (shard == kind + '-0' && id.matches('.*[048c]$'))
+        || (shard == kind + '-1' && id.matches('.*[159d]$'))
+        || (shard == kind + '-2' && id.matches('.*[26ae]$'))
+        || (shard == kind + '-3' && id.matches('.*[37bf]$'));
+    }
+
+    function progressUpdated(kind, id) {
+      let suffix = id.matches('.*[048c]$') ? '-0' : id.matches('.*[159d]$') ? '-1' : id.matches('.*[26ae]$') ? '-2' : '-3';
+      let path = progressPath(kind + suffix);
+      return !(id in get(path).data.confirmed)
+        && getAfter(path).data.lastId == id
+        && getAfter(path).data.confirmed[id] == true;
+    }
+
     function receiptPath(uid, id) {
       return /databases/$(database)/documents/participants/$(uid)/receipts/$(id);
     }
@@ -109,6 +128,18 @@ service cloud.firestore {
         && getAfter(colorPath(id)).data.uid == request.auth.uid;
     }
 
+    match /progress/{shard} {
+      allow get: if participant();
+      allow update: if participant()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmed', 'lastId'])
+        && request.resource.data.confirmed.diff(resource.data.confirmed).affectedKeys().hasOnly([request.resource.data.lastId])
+        && !(request.resource.data.lastId in resource.data.confirmed)
+        && request.resource.data.confirmed[request.resource.data.lastId] == true
+        && progressShard(shard, resource.data.kind, request.resource.data.lastId)
+        && newColor(request.auth.uid, request.resource.data.lastId)
+        && getAfter(statusPath(request.resource.data.lastId)).data.kind == resource.data.kind;
+    }
+
     match /colors/{id} {
       allow read: if administrator();
       allow create: if participant()
@@ -117,6 +148,7 @@ service cloud.firestore {
         && request.resource.data.confirmedAt == request.time
         && validColor(request.resource.data.hex)
         && validCharacter(id, request.resource.data.kind)
+        && progressUpdated(request.resource.data.kind, id)
         && newColor(request.auth.uid, id)
         && getAfter(profilePath(request.auth.uid)).data.lastCharacter == id
         && validKey(getAfter(receiptPath(request.auth.uid, id)).data.operation)
