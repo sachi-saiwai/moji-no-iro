@@ -226,9 +226,9 @@ export const api = {
     const { auth } = await adminServices()
     await signOut(auth)
   },
-  async adminColors(): Promise<ColorRow[]> {
+  async adminColors(kind: Kind): Promise<ColorRow[]> {
     const { db } = await adminServices()
-    const snapshot = await getDocsFromServer(query(collection(db, 'colors'), where('kind', '==', 'kanji')))
+    const snapshot = await getDocsFromServer(query(collection(db, 'colors'), where('kind', '==', kind)))
     return snapshot.docs.map(record => ({ id: record.id, hex: record.get('hex') as string }))
   },
 }

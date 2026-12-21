@@ -1,7 +1,7 @@
 import { commitColor } from '../src/commit-color.ts'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase/app'
-import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, runTransaction, setDoc, terminate, updateDoc } from 'firebase/firestore'
+import { collection, connectFirestoreEmulator, doc, getDocFromServer, getDocsFromServer, getFirestore, query, runTransaction, setDoc, terminate, updateDoc, where } from 'firebase/firestore'
 
 const projectId = 'demo-kanji-color'
 const sessions = []
@@ -68,6 +68,8 @@ try {
   await assert.rejects(updateDoc(doc(alice, 'progress', 'kanji-2'), { 'confirmed.u9752': false }), denied)
   const record = doc(admin, 'colors', 'u9752')
   assert.equal((await getDocFromServer(record)).get('hex'), hex)
+  const hiragana = await getDocsFromServer(query(collection(admin, 'colors'), where('kind', '==', 'hiragana')))
+  assert.deepEqual(hiragana.docs.map(color => [color.id, color.get('hex')]), [['u3063', '#00FFFF']])
   for (const unauthorized of [alice, otherGoogle, visitor]) {
     await assert.rejects(getDocFromServer(doc(unauthorized, 'colors', 'u9752')), denied)
   }
