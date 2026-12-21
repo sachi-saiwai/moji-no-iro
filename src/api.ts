@@ -69,11 +69,19 @@ function change<T>(update: (data: Demo) => T): Promise<T> {
   })
 }
 
-function nextRound(kind: Kind, confirmed: Set<string>): Round {
-  const ordered = master[kind]
+type RoundOptions = { skip?: readonly string[]; only?: readonly string[] }
+
+function roundCandidates(kind: Kind, { skip = [], only }: RoundOptions) {
   const preferred = kind === 'kanji' ? '青' : 'あ'
-  const text = !confirmed.has(characterId(preferred)) ? preferred : ordered.find(item => !confirmed.has(characterId(item)))
-  return { character: text ? { id: characterId(text), text } : null, count: confirmed.size }
+  const skipped = new Set(skip)
+  const ordered = [preferred, ...master[kind].filter(text => text !== preferred)]
+    .map(text => ({ id: characterId(text), text }))
+  if (!only) return ordered.filter(item => !skipped.has(item.id))
+  const byId = new Map(ordered.map(item => [item.id, item]))
+  return only.flatMap(id => {
+    const item = byId.get(id)
+    return item && !skipped.has(id) ? [item] : []
+  })
 }
 
 const progressRefreshMs = 60_000
@@ -126,17 +134,15 @@ async function readProgress(db: Awaited<ReturnType<typeof participantServices>>[
   }
 }
 
-async function firestoreRound(kind: Kind): Promise<Round> {
+async function firestoreRound(kind: Kind, options: RoundOptions): Promise<Round> {
   const { db } = await participantServices()
   const progress = await readProgress(db, kind)
   const confirmed = knownConfirmations(kind)
-  const preferred = kind === 'kanji' ? '青' : 'あ'
-  const ordered = [preferred, ...master[kind].filter(text => text !== preferred)]
-    .map(text => ({ id: characterId(text), text }))
-  const candidates = ordered.filter(item => !confirmed.has(item.id))
+  const candidates = roundCandidates(kind, options).filter(item => !confirmed.has(item.id))
+  const total = master[kind].length
   const statuses = collection(db, 'confirmed')
   const batchSize = progress.ready ? 1 : 30
-  for (let offset = 0; offset < candidates.length && progress.count < ordered.length; offset += batchSize) {
+  for (let offset = 0; offset < candidates.length && progress.count < total; offset += batchSize) {
     const batch = candidates.slice(offset, offset + batchSize)
     if (progress.ready) {
       const snapshot = await getDocFromServer(doc(statuses, batch[0].id))
@@ -148,11 +154,11 @@ async function firestoreRound(kind: Kind): Promise<Round> {
     const character = batch.find(item => !confirmed.has(item.id))
     if (character) {
       rememberConfirmations(kind, confirmed)
-      return { character, count: Math.max(progress.count, ordered.filter(item => confirmed.has(item.id)).length) }
+      return { character, count: Math.max(progress.count, confirmed.size) }
     }
   }
   rememberConfirmations(kind, confirmed)
-  return { character: null, count: ordered.length }
+  return { character: null, count: Math.max(progress.count, confirmed.size) }
 }
 
 export type RankingCursor = QueryDocumentSnapshot
@@ -180,12 +186,15 @@ export const api = {
       return nickname
     })
   },
-  async round(kind: Kind): Promise<Round> {
+  async round(kind: Kind, options: RoundOptions = {}): Promise<Round> {
     if (!online) {
       const { colors } = read()
-      return nextRound(kind, new Set(master[kind].map(characterId).filter(id => id in colors)))
+      return {
+        character: roundCandidates(kind, options).find(item => !(item.id in colors)) ?? null,
+        count: master[kind].filter(text => characterId(text) in colors).length,
+      }
     }
-    return firestoreRound(kind)
+    return firestoreRound(kind, options)
   },
   async save(kind: Kind, id: string, hex: string, operation: string): Promise<Result> {
     if (!online) {

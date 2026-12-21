@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, online } from './api'
 import type { RankingCursor, RankingRow } from './api'
@@ -114,7 +114,10 @@ function Participant() {
   const [notice, setNotice] = useState('')
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [skipped, setSkipped] = useState<string[]>([])
+  const [moving, setMoving] = useState(false)
   const saving = useRef(false)
+  const requestRound = useEffectEvent(() => api.round(kind, { skip: kind === 'kanji' ? skipped : [] }))
 
   useEffect(() => {
     let current = true
@@ -126,7 +129,7 @@ function Participant() {
   useEffect(() => {
     if (!nickname || page !== 'color') return
     let current = true
-    api.round(kind).then(result => { if (current) setRound(result) })
+    requestRound().then(result => { if (current) setRound(result) })
       .catch(() => { if (current) setFailed(true) })
     return () => { current = false }
   }, [nickname, kind, page, attempt])
@@ -164,7 +167,7 @@ function Participant() {
       setRound(null)
       setNotice(result === 'saved' ? `『${character.text}』の色を記録しました` : 'この文字の色は先に決まりました')
       try {
-        setRound(await api.round(kind))
+        setRound(await api.round(kind, { skip: kind === 'kanji' ? skipped : [] }))
       } catch {
         setFailed(true)
       }
@@ -174,6 +177,35 @@ function Participant() {
     } finally {
       saving.current = false
       setBusy(false)
+    }
+  }
+
+  async function navigateKanji(back: boolean) {
+    if (saving.current || retry || kind !== 'kanji') return
+    const current = round?.character
+    if (back ? !skipped.length : !current) return
+    saving.current = true
+    setMoving(true)
+    setNotice('')
+    try {
+      const history = back ? skipped : [...skipped, current!.id]
+      const result = await api.round('kanji', back ? { only: [...history].reverse() } : { skip: history })
+      if (result.character) {
+        setSkipped(back ? history.slice(0, history.indexOf(result.character.id)) : history)
+        setRound(result)
+        setCandidate(null)
+      } else {
+        if (back) {
+          setSkipped([])
+          if (!current) setRound(result)
+        }
+        setNotice(back ? '戻れる未確定の漢字はありません。' : 'これ以上スキップできません。')
+      }
+    } catch {
+      setNotice('漢字を読み込めませんでした。もう一度お試しください。')
+    } finally {
+      saving.current = false
+      setMoving(false)
     }
   }
 
@@ -213,31 +245,36 @@ function Participant() {
         <div className="tab-panel" key={page}>
           {page === 'color' ? <>
             <div className="text-nav" role="group" aria-label="文字の種類">
-              <button aria-pressed={kind === 'hiragana'} disabled={busy || Boolean(retry)} onClick={() => changeKind('hiragana')}>ひらがな</button>
-              <button aria-pressed={kind === 'kanji'} disabled={busy || Boolean(retry)} onClick={() => changeKind('kanji')}>漢字</button>
+              <button aria-pressed={kind === 'hiragana'} disabled={busy || moving || Boolean(retry)} onClick={() => changeKind('hiragana')}>ひらがな</button>
+              <button aria-pressed={kind === 'kanji'} disabled={busy || moving || Boolean(retry)} onClick={() => changeKind('kanji')}>漢字</button>
             </div>
             {round?.character ? <section className="picker" aria-label="色選び">
               {showGuide && <ColorGuide onClose={() => {
                 localStorage.removeItem(guideKey)
                 setShowGuide(false)
               }} />}
-              <div className="character-card">
-                <span className="character" key={kind} style={{ color: candidate?.hex }}>{round.character.text}</span>
+              <div className="character-nav">
+                {kind === 'kanji' && <button className="character-nav-button" disabled={!skipped.length || busy || moving || Boolean(retry)} onClick={() => navigateKanji(true)}>戻る</button>}
+                <div className="character-card">
+                  <span className="character" key={round.character.id} style={{ color: candidate?.hex }}>{round.character.text}</span>
+                </div>
+                {kind === 'kanji' && <button className="character-nav-button" disabled={busy || moving || Boolean(retry)} onClick={() => navigateKanji(false)}>スキップ</button>}
               </div>
               <div className="wheel-frame">
-                <Wheel key={round.character.id} value={candidate} locked={busy || Boolean(retry)} onPreview={setCandidate} onSave={save} />
+                <Wheel key={round.character.id} value={candidate} locked={busy || moving || Boolean(retry)} onPreview={setCandidate} onSave={save} />
               </div>
               <p className="wheel-caption">{candidate ? <><i style={{ background: candidate.hex }} />{candidate.hex}</> : '円の中をタップして色を確定'}</p>
             </section> : <section className="empty" aria-live="polite">
               {failed ? <button className="glass retry" onClick={() => { setFailed(false); setAttempt(attempt + 1) }}>文字をもう一度読み込む</button>
-                : round ? <><h2>すべての色が決まりました！</h2><button className="primary" onClick={() => changeKind(kind === 'kanji' ? 'hiragana' : 'kanji')}>{kind === 'kanji' ? 'ひらがな' : '漢字'}へ</button></> : <p>次の文字を読み込み中…</p>}
+                : round && kind === 'kanji' && skipped.length ? <><h2>スキップした漢字が残っています</h2><button className="primary" disabled={moving || busy} onClick={() => navigateKanji(true)}>戻る</button></>
+                  : round ? <><h2>すべての色が決まりました！</h2><button className="primary" onClick={() => changeKind(kind === 'kanji' ? 'hiragana' : 'kanji')}>{kind === 'kanji' ? 'ひらがな' : '漢字'}へ</button></> : <p>次の文字を読み込み中…</p>}
             </section>}
             <div className="feedback" role="status">{busy ? '色を記録中…' : notice}{retry && <button className="glass retry" disabled={busy} onClick={() => save(retry.pick, retry.operation)}>再試行</button>}</div>
           </> : <Ranking />}
         </div>
         <nav className="text-nav bottom-nav" aria-label="画面切り替え">
-          <button aria-pressed={page === 'color'} disabled={busy || Boolean(retry)} onClick={() => changePage('color')}>色選び</button>
-          <button aria-pressed={page === 'ranking'} disabled={busy || Boolean(retry)} onClick={() => changePage('ranking')}>ランキング</button>
+          <button aria-pressed={page === 'color'} disabled={busy || moving || Boolean(retry)} onClick={() => changePage('color')}>色選び</button>
+          <button aria-pressed={page === 'ranking'} disabled={busy || moving || Boolean(retry)} onClick={() => changePage('ranking')}>ランキング</button>
         </nav>
       </>}
     </div>

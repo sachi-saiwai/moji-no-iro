@@ -245,3 +245,24 @@ body:has(.color-guide[open]) { overflow: hidden; }
 }
 
 .ranking-more { margin-top: 16px; }
+
+.character-nav {
+  display: grid;
+  width: min(100%, 345px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 155px) minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+}
+.character-nav .character-card { grid-column: 2; grid-row: 1; }
+.character-nav-button {
+  grid-row: 1;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.character-nav-button:last-child { grid-column: 3; }
+.character-nav-button:disabled { color: var(--muted); opacity: .55; }
