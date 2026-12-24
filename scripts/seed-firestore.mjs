@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 const joyo = JSON.parse(readFileSync(new URL('../joyo-kanji.json', import.meta.url), 'utf8'))
 const hiragana = Array.from({ length: 86 }, (_, index) => String.fromCodePoint(0x3041 + index))
+const katakana = Array.from({ length: 86 }, (_, index) => String.fromCodePoint(0x30a1 + index))
 const id = character => 'u' + character.codePointAt(0).toString(16)
 const firestoreString = stringValue => ({ stringValue })
 const ids = entries => ({ ids: { arrayValue: { values: entries.map(id).map(firestoreString) } } })
@@ -15,6 +16,7 @@ export function seedWrites(project, adminUid) {
   const writes = [
     write('master/kanji', ids(joyo.characters)),
     write('master/hiragana', ids(hiragana)),
+    write('master/katakana', ids(katakana)),
   ]
   if (adminUid) writes.push(write('settings/admin', { uid: firestoreString(adminUid) }))
   return writes

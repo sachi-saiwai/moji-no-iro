@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, online } from './api'
 import type { RankingCursor, RankingRow } from './api'
-import { master, source } from './data'
+import { kindLabels, kinds, master, source } from './data'
 import type { Kind, Round } from './data'
 import { Wheel } from './Wheel'
 import type { Pick } from './Wheel'
@@ -245,8 +245,7 @@ function Participant() {
         <div className="tab-panel" key={page}>
           {page === 'color' ? <>
             <div className="text-nav" role="group" aria-label="文字の種類">
-              <button aria-pressed={kind === 'hiragana'} disabled={busy || moving || Boolean(retry)} onClick={() => changeKind('hiragana')}>ひらがな</button>
-              <button aria-pressed={kind === 'kanji'} disabled={busy || moving || Boolean(retry)} onClick={() => changeKind('kanji')}>漢字</button>
+              {kinds.map(value => <button key={value} aria-pressed={kind === value} disabled={busy || moving || Boolean(retry)} onClick={() => changeKind(value)}>{kindLabels[value]}</button>)}
             </div>
             {round?.character ? <section className="picker" aria-label="色選び">
               {showGuide && <ColorGuide onClose={() => {
@@ -267,7 +266,7 @@ function Participant() {
             </section> : <section className="empty" aria-live="polite">
               {failed ? <button className="glass retry" onClick={() => { setFailed(false); setAttempt(attempt + 1) }}>文字をもう一度読み込む</button>
                 : round && kind === 'kanji' && skipped.length ? <><h2>スキップした漢字が残っています</h2><button className="primary" disabled={moving || busy} onClick={() => navigateKanji(true)}>戻る</button></>
-                  : round ? <><h2>すべての色が決まりました！</h2><button className="primary" onClick={() => changeKind(kind === 'kanji' ? 'hiragana' : 'kanji')}>{kind === 'kanji' ? 'ひらがな' : '漢字'}へ</button></> : <p>次の文字を読み込み中…</p>}
+                  : round ? <><h2>すべての色が決まりました！</h2><div className="text-nav">{kinds.filter(value => value !== kind).map(value => <button key={value} onClick={() => changeKind(value)}>{kindLabels[value]}へ</button>)}</div></> : <p>次の文字を読み込み中…</p>}
             </section>}
             <div className="feedback" role="status">{busy ? '色を記録中…' : notice}{retry && <button className="glass retry" disabled={busy} onClick={() => save(retry.pick, retry.operation)}>再試行</button>}</div>
           </> : <Ranking />}

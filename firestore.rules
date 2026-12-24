@@ -41,9 +41,9 @@ service cloud.firestore {
     function progressUpdated(kind, id) {
       let suffix = id.matches('.*[048c]$') ? '-0' : id.matches('.*[159d]$') ? '-1' : id.matches('.*[26ae]$') ? '-2' : '-3';
       let path = progressPath(kind + suffix);
-      return !(id in get(path).data.confirmed)
+      return !exists(path) || (!(id in get(path).data.confirmed)
         && getAfter(path).data.lastId == id
-        && getAfter(path).data.confirmed[id] == true;
+        && getAfter(path).data.confirmed[id] == true);
     }
 
     function receiptPath(uid, id) {
@@ -60,7 +60,7 @@ service cloud.firestore {
     }
 
     function validCharacter(id, kind) {
-      return (kind == 'kanji' || kind == 'hiragana')
+      return (kind == 'kanji' || kind == 'hiragana' || kind == 'katakana')
         && id in get(/databases/$(database)/documents/master/$(kind)).data.ids;
     }
 

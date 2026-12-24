@@ -7,7 +7,7 @@ import {
 import type { QueryDocumentSnapshot } from 'firebase/firestore'
 import { progressBuckets } from './progress'
 import { commitColor } from './commit-color'
-import { characterId, master } from './data'
+import { characterId, firstCharacter, master } from './data'
 import type { ColorRow, Entry, Kind, Round } from './data'
 
 type Result = 'saved' | 'taken'
@@ -72,7 +72,7 @@ function change<T>(update: (data: Demo) => T): Promise<T> {
 type RoundOptions = { skip?: readonly string[]; only?: readonly string[] }
 
 function roundCandidates(kind: Kind, { skip = [], only }: RoundOptions) {
-  const preferred = kind === 'kanji' ? '青' : 'あ'
+  const preferred = firstCharacter[kind]
   const skipped = new Set(skip)
   const ordered = [preferred, ...master[kind].filter(text => text !== preferred)]
     .map(text => ({ id: characterId(text), text }))

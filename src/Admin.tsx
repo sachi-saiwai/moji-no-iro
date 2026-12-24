@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, online } from './api'
-import { characterId, master } from './data'
+import { characterId, firstCharacter, kindLabels, kinds, master } from './data'
 import type { ColorRow, Kind } from './data'
-
-const labels = { kanji: '漢字', hiragana: 'ひらがな' }
 
 export default function Admin() {
   const [state, setState] = useState<'loading' | 'login' | 'ready' | 'error'>('loading')
@@ -66,7 +64,7 @@ export default function Admin() {
   }
 
   const colors = new Map(rows.map(row => [row.id, row.hex]))
-  const label = labels[kind]
+  const label = kindLabels[kind]
   const visible = master[kind].filter(text => text.includes(query.trim()))
     .filter(text => filter === 'all' || colors.has(characterId(text)) === (filter === 'saved'))
 
@@ -79,14 +77,14 @@ export default function Admin() {
           : state === 'login' ? <button className="primary" onClick={login}>Googleでログイン</button>
             : <>
               <div className="text-nav" role="group" aria-label="文字の種類">
-                {(['kanji', 'hiragana'] as const).map(value => (
+                {kinds.map(value => (
                   <button key={value} aria-pressed={kind === value} onClick={() => {
                     if (kind === value) return
                     setState('loading')
                     setNotice('')
                     setQuery('')
                     setKind(value)
-                  }}>{labels[value]}</button>
+                  }}>{kindLabels[value]}</button>
                 ))}
               </div>
               <div className="admin-controls">
@@ -96,7 +94,7 @@ export default function Admin() {
               </div>
               {state === 'ready' && <>
                 <div className="admin-controls filters">
-                  <input aria-label={`${label}を検索`} placeholder={`${label}を検索（例：${kind === 'kanji' ? '青' : 'あ'}）`} value={query} onChange={event => setQuery(event.target.value)} />
+                  <input aria-label={`${label}を検索`} placeholder={`${label}を検索（例：${firstCharacter[kind]}）`} value={query} onChange={event => setQuery(event.target.value)} />
                   <select aria-label="状態で絞り込む" value={filter} onChange={event => setFilter(event.target.value)}>
                     <option value="all">すべて</option><option value="saved">確定済み</option><option value="pending">未確定</option>
                   </select>

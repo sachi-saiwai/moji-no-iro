@@ -5,11 +5,14 @@ import { collection, connectFirestoreEmulator, doc, getDocFromServer, getDocsFro
 
 const projectId = 'demo-kanji-color'
 const sessions = []
+const [emulatorHost, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':')
+if (emulatorHost !== '127.0.0.1') throw new Error('Use a local Firestore emulator')
+const origin = `http://${emulatorHost}:${port}`
 
 function session(uid, provider = 'anonymous') {
   const app = initializeApp({ projectId, apiKey: 'demo-key' }, uid)
   const db = getFirestore(app)
-  connectFirestoreEmulator(db, '127.0.0.1', 8080, provider ? {
+  connectFirestoreEmulator(db, emulatorHost, Number(port), provider ? {
     mockUserToken: { sub: uid, firebase: { sign_in_provider: provider } },
   } : {})
   sessions.push(db)
@@ -25,11 +28,11 @@ function register(db, uid, nickname) {
   })
 }
 
-const cleared = await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-kanji-color/databases/(default)/documents', { method: 'DELETE' })
+const cleared = await fetch(`${origin}/emulator/v1/projects/${projectId}/databases/(default)/documents`, { method: 'DELETE' })
 assert(cleared.ok)
 const { progressWrites } = await import('./progress-backfill.mjs')
 const { seedWrites } = await import('./seed-firestore.mjs')
-const seeded = await fetch('http://127.0.0.1:8080/v1/projects/demo-kanji-color/databases/(default)/documents:commit', {
+const seeded = await fetch(`${origin}/v1/projects/${projectId}/databases/(default)/documents:commit`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
   body: JSON.stringify({ writes: [...seedWrites(projectId, 'test-admin'), ...progressWrites(projectId, [], false)] }),
@@ -66,6 +69,9 @@ try {
   const progress = await getDocFromServer(doc(alice, 'progress', 'kanji-2'))
   assert.equal(progress.get('confirmed.u9752'), true)
   await assert.rejects(updateDoc(doc(alice, 'progress', 'kanji-2'), { 'confirmed.u9752': false }), denied)
+  assert.equal(await commitColor(db, uid, 'katakana', 'u30a2', '#FF00FF', crypto.randomUUID()), 'saved')
+  const katakana = await getDocsFromServer(query(collection(admin, 'colors'), where('kind', '==', 'katakana')))
+  assert.deepEqual(katakana.docs.map(color => [color.id, color.get('hex')]), [['u30a2', '#FF00FF']])
   const record = doc(admin, 'colors', 'u9752')
   assert.equal((await getDocFromServer(record)).get('hex'), hex)
   const hiragana = await getDocsFromServer(query(collection(admin, 'colors'), where('kind', '==', 'hiragana')))
@@ -76,7 +82,7 @@ try {
   await assert.rejects(updateDoc(score, { count: 500 }), denied)
   await assert.rejects(setDoc(doc(bob, 'confirmed', 'u4e00'), { kind: 'kanji' }), denied)
   const ranking = (await getDocFromServer(doc(visitor, 'ranking', score.id))).data()
-  assert.deepEqual(ranking, { nickname: '同じ名前', count: 3 })
+  assert.deepEqual(ranking, { nickname: '同じ名前', count: 4 })
   console.log('Passed: registration, color validation, concurrent submissions, retry, both scripts, supplementary kanji, ranking and admin permissions.')
 } finally {
   await Promise.all(sessions.map(db => terminate(db)))
