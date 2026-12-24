@@ -8,7 +8,12 @@ service cloud.firestore {
     function administrator() {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'google.com'
-        && get(/databases/$(database)/documents/settings/admin).data.uid == request.auth.uid;
+        && matchesAdministrator(get(/databases/$(database)/documents/settings/admin).data);
+    }
+
+    function matchesAdministrator(settings) {
+      return settings.uid == request.auth.uid
+        || request.auth.uid in settings.get('additionalUids', []);
     }
 
     function profilePath(uid) {

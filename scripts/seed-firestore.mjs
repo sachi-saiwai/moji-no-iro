@@ -18,7 +18,10 @@ export function seedWrites(project, adminUid) {
     write('master/hiragana', ids(hiragana)),
     write('master/katakana', ids(katakana)),
   ]
-  if (adminUid) writes.push(write('settings/admin', { uid: firestoreString(adminUid) }))
+  if (adminUid) writes.push({
+    ...write('settings/admin', { uid: firestoreString(adminUid) }),
+    updateMask: { fieldPaths: ['uid'] },
+  })
   return writes
 }
 

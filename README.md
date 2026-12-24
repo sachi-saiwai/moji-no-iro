@@ -28,7 +28,7 @@ Vercel のプレビュービルドは環境変数がなければブラウザ内�
 ## Firebase を運用する
 
 1. Firebase のウェブアプリ設定を `.env.example` に沿って `.env.firebase.local` に入れます。Firestore のデフォルトデータベースと Authentication の「匿名」「Google」を有効にします。公開ホストと、ローカル確認に使う場合は `localhost` を承認済みドメインに追加します。
-2. 管理者が `/admin` で一度 Google ログインします。制作者本人の Authentication UID を確認し、Firestore の `settings/admin` に `uid` フィールドとして登録します。GoogleログインとこのUIDの一致の両方が一覧取得に必要です。
+2. 管理者が `/admin` で一度 Google ログインします。制作者本人の Authentication UID を確認し、Firestore の `settings/admin` に `uid` フィールドとして登録します。追加の管理者は同じドキュメントの `additionalUids` 配列に登録します。一覧を取得するには、Googleログインと登録済みUIDの一致が必要です。
 3. `scripts/seed-firestore.mjs` の `seedWrites` を使うか、権限を持つ運用者が同等の内容で `master/kanji`、`master/hiragana`、`master/katakana` に文字IDの配列 `ids` を投入します。文字IDは Unicode コードポイントの前に `u` を付けた小文字16進数です。この再投入は `colors` や `ranking` を変更しません。
 4. 対象プロジェクトを指定してデプロイします。Hosting ビルドは `.env.firebase.local` を利用します。
 
