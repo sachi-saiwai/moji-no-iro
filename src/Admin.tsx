@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { ColorPalette } from './ColorPalette'
 import { api, online } from './api'
 import { characterId, firstCharacter, kindLabels, kinds, master } from './data'
 import type { ColorRow, Kind } from './data'
 
-export default function Admin() {
+export default function Admin({ palette = false }: { palette?: boolean }) {
   const [state, setState] = useState<'loading' | 'login' | 'ready' | 'error'>('loading')
   const [rows, setRows] = useState<ColorRow[]>([])
   const [kind, setKind] = useState<Kind>('kanji')
@@ -71,7 +72,8 @@ export default function Admin() {
   return <main className="admin-site">
     <a className="back" href="/">← 色選び</a>
     <section className="workspace glass admin-card">
-      <h1>文字の色一覧</h1>
+      <h1>{palette ? '文字のカラーパレット' : '文字の色一覧'}</h1>
+      <a className="back" href={palette ? '/admin' : '/colorpallet'}>{palette ? '一覧で見る' : '色相環で見る'}</a>
       {!online ? <p>管理画面を利用するには Firebase の設定が必要です。</p>
         : state === 'loading' ? <p role="status">読み込み中…</p>
           : state === 'login' ? <button className="primary" onClick={login}>Googleでログイン</button>
@@ -95,11 +97,14 @@ export default function Admin() {
               {state === 'ready' && <>
                 <div className="admin-controls filters">
                   <input aria-label={`${label}を検索`} placeholder={`${label}を検索（例：${firstCharacter[kind]}）`} value={query} onChange={event => setQuery(event.target.value)} />
-                  <select aria-label="状態で絞り込む" value={filter} onChange={event => setFilter(event.target.value)}>
+                  {!palette && <select aria-label="状態で絞り込む" value={filter} onChange={event => setFilter(event.target.value)}>
                     <option value="all">すべて</option><option value="saved">確定済み</option><option value="pending">未確定</option>
-                  </select>
+                  </select>}
                 </div>
-                {visible.length ? <table><thead><tr><th>{label}</th><th>状態</th><th>色見本</th><th>カラーコード</th></tr></thead>
+                {palette ? <ColorPalette key={kind} letters={visible.flatMap(text => {
+                  const hex = colors.get(characterId(text))
+                  return hex ? [{ text, hex }] : []
+                })} /> : visible.length ? <table><thead><tr><th>{label}</th><th>状態</th><th>色見本</th><th>カラーコード</th></tr></thead>
                   <tbody>{visible.map(text => {
                     const hex = colors.get(characterId(text))
                     return <tr key={text}><td className="admin-glyph">{text}</td><td>{hex ? '確定済み' : '未確定'}</td><td>{hex && <i className="swatch" style={{ background: hex }} />}</td><td className="code">{hex}</td></tr>

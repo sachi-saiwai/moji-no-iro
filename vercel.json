@@ -4,6 +4,13 @@
   "buildCommand": "npm run build -- --mode vercel",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/admin", "destination": "/index.html" }
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/colorpallet",
+      "destination": "/index.html"
+    }
   ]
 }

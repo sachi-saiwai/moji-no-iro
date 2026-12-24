@@ -285,5 +285,6 @@ function Participant() {
 }
 
 export default function App() {
+  if (location.pathname.replace(/\/$/, '') === '/colorpallet') return <Admin palette />
   return /^\/admin\/?$/.test(location.pathname) ? <Admin /> : <Participant />
 }
