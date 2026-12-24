@@ -33,6 +33,6 @@ export function ColorPalette({ letters }: { letters: Letter[] }) {
       <ul className="palette-detail" aria-label="選んだ位置の文字と色">
         {detail.letters.map(({ text, hex }) => <li key={text}><i className="swatch" style={{ background: hex }} /><b>{text}</b><span>{hex}</span></li>)}
       </ul>
-    ) : <p className="palette-hint">文字をタップすると、色コードや近くの文字を確認できます。</p>}
+    ) : <p className="palette-hint">右上の数字は、近い色にまとまった文字の数です。丸をタップすると色コードを確認できます。</p>}
   </>
 }
